@@ -741,3 +741,575 @@ input[type="text"]:hover, input[type="date"]:hover, select:hover { border-color:
   render();
 })();
 </script>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Домашка</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700;800&display=swap">
+<style>
+:root { --bg:#fff; --ink:#14161a; --muted:#656b75; --line:#dcdee3; --field:#f2f3f5; --hl:#ffe44d; --red:#d12f2f; --on:#fff; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#121316; --ink:#f2f2f0; --muted:#9aa0aa; --line:#2b2e35; --field:#1b1d22; --red:#ff7b7b; --on:#121316; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.45 "Golos Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: max(20px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(48px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+h1, h2, p, ul, fieldset { margin: 0; padding: 0; }
+ul { list-style: none; }
+.wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 22px; }
+.wrap > * { min-width: 0; }
+
+h1 { font-size: clamp(38px, 12vw, 58px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.date { margin-top: 8px; color: var(--muted); }
+.prog p { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 8px; font-weight: 500; }
+.prog .late { color: var(--red); font-weight: 700; }
+.bar { height: 6px; background: var(--line); }
+.bar span { display: block; height: 100%; width: 0; background: var(--ink); transition: width .3s; }
+
+.btn { min-height: 44px; padding: 0 18px; border: 2px solid var(--ink); border-radius: 8px; background: transparent; font-weight: 700; }
+.btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px; border-width: 1.5px; }
+.btn.fill { background: var(--ink); color: var(--on); }
+.btn.quiet { border-color: var(--line); font-weight: 500; }
+
+/* неделя */
+.week-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.week-head h2 { font-size: 15px; font-weight: 700; }
+.nav { display: flex; gap: 6px; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.day { display: grid; justify-items: center; padding: 6px 0; border: 0; border-bottom: 3px solid var(--line); background: transparent; min-width: 0; }
+.day .wd { font-size: 13px; color: var(--muted); }
+.day .dn { font-size: 20px; font-weight: 700; line-height: 1.3; }
+.day .n { height: 16px; font-size: 12px; font-weight: 700; line-height: 16px; }
+.day.past .dn { color: var(--muted); }
+.day.today { border-bottom-color: var(--ink); }
+.day.today .dn { background: var(--hl); color: #14161a; padding: 0 6px; }
+.day[aria-pressed="true"] { background: var(--ink); border-bottom-color: var(--ink); }
+.day[aria-pressed="true"] .wd, .day[aria-pressed="true"] .n, .day[aria-pressed="true"]:not(.today) .dn { color: var(--on); }
+
+/* форма */
+.add summary { list-style: none; display: flex; align-items: center; justify-content: center; min-height: 52px; font-size: 17px; }
+.add summary::-webkit-details-marker { display: none; }
+.add[open] summary { background: var(--ink); color: var(--on); }
+.form { display: grid; gap: 16px; padding: 18px 0 4px; }
+.row { display: grid; gap: 16px; }
+.f { display: block; border: 0; min-width: 0; }
+.f > label, .f > legend { display: block; padding: 0; margin-bottom: 6px; font-weight: 700; font-size: 15px; }
+input[type="text"], input[type="date"], select {
+  width: 100%; min-height: 48px; padding: 0 12px; border: 2px solid var(--line); border-radius: 8px; background: var(--field);
+}
+input[type="text"]:focus, input[type="date"]:focus, select:focus { border-color: var(--ink); outline: none; }
+input::placeholder { color: var(--muted); }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: grid; place-items: center; min-height: 44px; border: 2px solid var(--line); border-radius: 8px; font-weight: 500; }
+.seg input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--on); font-weight: 700; }
+.seg input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.error { color: var(--red); font-weight: 500; }
+.error:empty { display: none; }
+.actions { display: flex; gap: 8px; }
+@media (min-width: 600px) { .row { grid-template-columns: 1fr 1fr; } }
+
+/* фильтры */
+.filters { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; }
+.tabs { display: flex; gap: 18px; }
+.tabs button { min-height: 40px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font-weight: 500; }
+.tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 800; border-bottom-color: var(--ink); }
+.tabs em { font-style: normal; margin-left: 4px; font-weight: 500; }
+.filters select { width: auto; max-width: 100%; min-height: 40px; }
+.chip-row:empty { display: none; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 2px 2px 10px; background: var(--hl); color: #14161a; font-weight: 700; }
+.chip button { width: 32px; height: 32px; border: 0; background: none; font-size: 20px; line-height: 1; }
+
+/* список */
+.group h2 { margin: 20px 0 8px; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+.group h2 .cnt { margin-left: 6px; color: var(--muted); font-weight: 500; }
+.group.late h2 { color: var(--red); }
+.group ul { border-top: 1px solid var(--line); }
+.task { --h: 220; display: flex; gap: 12px; align-items: flex-start; padding: 12px 2px 12px 12px; border-bottom: 1px solid var(--line); border-left: 6px solid hsl(var(--h) 65% 52%); }
+[data-s="0"] { --h: 222; } [data-s="1"] { --h: 350; } [data-s="2"] { --h: 22; } [data-s="3"] { --h: 195; }
+[data-s="4"] { --h: 265; } [data-s="5"] { --h: 150; } [data-s="6"] { --h: 110; } [data-s="7"] { --h: 40; }
+[data-s="8"] { --h: 175; } [data-s="9"] { --h: 300; } [data-s="10"] { --h: 0; }
+.task .body { flex: 1 1 auto; min-width: 0; }
+.ttl { font-weight: 700; overflow-wrap: anywhere; }
+.hl { background: var(--hl); color: #14161a; padding: 0 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.meta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 3px; font-size: 14px; color: var(--muted); }
+.meta .subj { color: var(--ink); font-weight: 500; }
+.due.late { color: var(--red); font-weight: 700; }
+.due.soon, .pr { color: var(--ink); font-weight: 700; }
+.note { margin-top: 4px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.task.done { opacity: .7; }
+.task.done .ttl { text-decoration: line-through; font-weight: 500; }
+.chk {
+  appearance: none; -webkit-appearance: none; flex: none; width: 30px; height: 30px; margin: 0;
+  border: 2.5px solid var(--ink); border-radius: 6px; background: transparent; display: grid; place-content: center; cursor: pointer;
+}
+.chk::after { content: ""; width: 13px; height: 7px; border-left: 3px solid var(--on); border-bottom: 3px solid var(--on); transform: translateY(-1px) rotate(-45deg) scale(0); transition: transform .12s; }
+.chk:checked { background: var(--ink); }
+.chk:checked::after { transform: translateY(-1px) rotate(-45deg) scale(1); }
+.acts { display: flex; flex: none; }
+.ib { width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; display: grid; place-items: center; color: var(--muted); }
+.ib:hover { color: var(--ink); }
+.ib.del:hover { color: var(--red); }
+.ib svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.empty { display: grid; gap: 10px; justify-items: start; padding: 24px 0; color: var(--muted); }
+.empty strong { color: var(--ink); font-size: 20px; font-weight: 800; }
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 20; max-width: calc(100% - 32px);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 14px;
+  padding: 8px 8px 8px 16px; border-radius: 8px; background: var(--ink); color: var(--on); font-weight: 500;
+}
+.toast[hidden] { display: none; }
+.toast button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--hl); color: #14161a; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Домашка</h1>
+    <p class="date" id="todayLabel"></p>
+  </header>
+
+  <section class="prog" aria-label="Прогресс">
+    <p id="summary" aria-live="polite"></p>
+    <div class="bar" id="progressBar" role="progressbar" aria-label="Выполнено заданий" aria-valuemin="0" aria-valuemax="100"><span id="progressFill"></span></div>
+  </section>
+
+  <section aria-label="Неделя">
+    <div class="week-head">
+      <h2 id="weekLabel"></h2>
+      <div class="nav">
+        <button type="button" class="btn sm quiet" id="weekNow" hidden>Эта неделя</button>
+        <button type="button" class="btn sm" id="weekPrev" aria-label="Предыдущая неделя">←</button>
+        <button type="button" class="btn sm" id="weekNext" aria-label="Следующая неделя">→</button>
+      </div>
+    </div>
+    <div class="days" id="days"></div>
+  </section>
+
+  <details class="add" id="add">
+    <summary class="btn fill"><span id="formTitle">Добавить задание</span></summary>
+    <form class="form" id="taskForm" novalidate>
+      <div class="f">
+        <label for="title">Что задали</label>
+        <input type="text" id="title" autocomplete="off" maxlength="200" placeholder="Упражнение 87, выучить правило">
+      </div>
+      <div class="row">
+        <div class="f">
+          <label for="subject">Предмет</label>
+          <select id="subject"></select>
+        </div>
+        <div class="f">
+          <label for="due">Сдать до</label>
+          <input type="date" id="due">
+          <div class="quick">
+            <button type="button" class="btn sm quiet" data-days="0">Сегодня</button>
+            <button type="button" class="btn sm quiet" data-days="1">Завтра</button>
+            <button type="button" class="btn sm quiet" data-days="7">Через неделю</button>
+            <button type="button" class="btn sm quiet" data-days="">Без срока</button>
+          </div>
+        </div>
+      </div>
+      <fieldset class="f">
+        <legend>Важность</legend>
+        <div class="seg">
+          <label><input type="radio" name="prio" value="0" checked><span>Обычное</span></label>
+          <label><input type="radio" name="prio" value="1"><span>Важное</span></label>
+          <label><input type="radio" name="prio" value="2"><span>Срочно</span></label>
+        </div>
+      </fieldset>
+      <div class="f">
+        <label for="note">Заметка</label>
+        <input type="text" id="note" autocomplete="off" maxlength="300" placeholder="Страница учебника, что взять с собой">
+      </div>
+      <p class="error" id="formError" role="alert"></p>
+      <div class="actions">
+        <button type="submit" class="btn fill" id="submitBtn">Добавить</button>
+        <button type="button" class="btn" id="cancelEdit">Отмена</button>
+      </div>
+    </form>
+  </details>
+
+  <section aria-label="Список заданий">
+    <div class="filters">
+      <div class="tabs" id="statusSeg" role="group" aria-label="Показать">
+        <button type="button" data-status="active" aria-pressed="true">Активные<em></em></button>
+        <button type="button" data-status="done" aria-pressed="false">Готово<em></em></button>
+        <button type="button" data-status="all" aria-pressed="false">Все<em></em></button>
+      </div>
+      <select id="subjectFilter" aria-label="Фильтр по предмету"></select>
+    </div>
+    <div class="chip-row" id="dayChip"></div>
+    <div id="list" aria-live="polite"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" hidden>
+  <span id="toastText"></span>
+  <button type="button" id="toastUndo">Отменить</button>
+</div>
+
+<script>
+(function () {
+  var KEY = "domashka.v1";
+  var SUBJECTS = ["Математика", "Русский язык", "Литература", "Английский", "Физика", "Химия", "Биология", "История", "География", "Информатика", "Другое"];
+  var GROUPS = [["late", "Просрочено"], ["today", "Сегодня"], ["tomorrow", "Завтра"], ["week", "Ближайшие 7 дней"], ["later", "Позже"], ["none", "Без срока"], ["done", "Выполнено"]];
+  var DAYS_F = ["день", "дня", "дней"];
+
+  function $(s) { return document.querySelector(s); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function toStr(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function fromStr(s) { var p = s.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+  function todayStr() { return toStr(today()); }
+  function diff(a, b) { return Math.round((fromStr(b) - fromStr(a)) / 86400000); }
+  function plural(n, f) {
+    n = Math.abs(n);
+    var a = n % 10, b = n % 100;
+    if (a === 1 && b !== 11) return f[0];
+    if (a >= 2 && a <= 4 && (b < 10 || b >= 20)) return f[1];
+    return f[2];
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function subjIdx(n) { var i = SUBJECTS.indexOf(n); return i < 0 ? SUBJECTS.length - 1 : i; }
+
+  /* ---------- данные (примеры заданий из старой версии удаляются) ---------- */
+  var memory = null;
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var v = JSON.parse(raw);
+        if (Array.isArray(v)) return v.filter(function (t) { return !t.sample; });
+      }
+    } catch (e) {}
+    return memory || [];
+  }
+  function save() {
+    memory = tasks;
+    try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {}
+  }
+  var tasks = load();
+  var ui = { status: "active", subject: "", day: "", week: 0, editId: null };
+
+  /* ---------- форма ---------- */
+  var form = $("#taskForm"), add = $("#add");
+  function fillSelects() {
+    var opts = SUBJECTS.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
+    $("#subject").innerHTML = opts;
+    $("#subjectFilter").innerHTML = '<option value="">Все предметы</option>' + opts;
+  }
+  function resetForm() {
+    ui.editId = null;
+    $("#title").value = "";
+    $("#note").value = "";
+    $("#due").value = toStr(addDays(today(), 1));
+    form.querySelector('input[name="prio"][value="0"]').checked = true;
+    $("#formError").textContent = "";
+    $("#formTitle").textContent = "Добавить задание";
+    $("#submitBtn").textContent = "Добавить";
+    add.open = false;
+  }
+  function startEdit(id) {
+    var t = tasks.find(function (x) { return x.id === id; });
+    if (!t) return;
+    ui.editId = id;
+    $("#title").value = t.title;
+    $("#subject").value = t.subject;
+    $("#due").value = t.due;
+    $("#note").value = t.note || "";
+    form.querySelector('input[name="prio"][value="' + t.prio + '"]').checked = true;
+    $("#formError").textContent = "";
+    $("#formTitle").textContent = "Изменить задание";
+    $("#submitBtn").textContent = "Сохранить";
+    add.open = true;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    add.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    $("#title").focus();
+  }
+  add.addEventListener("toggle", function () {
+    if (add.open && !ui.editId) $("#title").focus();
+  });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var title = $("#title").value.trim();
+    if (!title) {
+      $("#formError").textContent = "Напиши, что задали.";
+      $("#title").focus();
+      return;
+    }
+    var data = {
+      title: title,
+      subject: $("#subject").value,
+      due: $("#due").value,
+      prio: Number(form.querySelector('input[name="prio"]:checked').value),
+      note: $("#note").value.trim()
+    };
+    if (ui.editId) {
+      var t = tasks.find(function (x) { return x.id === ui.editId; });
+      if (t) Object.assign(t, data);
+      toast("Изменения сохранены");
+    } else {
+      tasks.push(Object.assign({ id: uid(), done: false, doneAt: 0 }, data));
+      ui.status = "active";
+      if (ui.day && ui.day !== data.due) ui.day = "";
+      if (ui.subject && ui.subject !== data.subject) ui.subject = "";
+      toast("Задание добавлено");
+    }
+    save();
+    resetForm();
+    $("#subject").value = data.subject;
+    render();
+  });
+  $("#cancelEdit").addEventListener("click", resetForm);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && add.open) resetForm();
+  });
+  form.querySelector(".quick").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    var v = b.getAttribute("data-days");
+    $("#due").value = v === "" ? "" : toStr(addDays(today(), Number(v)));
+  });
+
+  /* ---------- уведомление с отменой ---------- */
+  var toastTimer = null, undoSnap = null;
+  function toast(msg, snapshot) {
+    undoSnap = snapshot || null;
+    $("#toastText").textContent = msg;
+    $("#toastUndo").hidden = !snapshot;
+    $("#toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $("#toast").hidden = true; undoSnap = null; }, snapshot ? 7000 : 2200);
+  }
+  $("#toastUndo").addEventListener("click", function () {
+    if (undoSnap) { tasks = undoSnap; save(); render(); }
+    undoSnap = null;
+    $("#toast").hidden = true;
+  });
+
+  /* ---------- группы и подписи ---------- */
+  function groupOf(t) {
+    if (t.done) return "done";
+    if (!t.due) return "none";
+    var d = diff(todayStr(), t.due);
+    if (d < 0) return "late";
+    if (d === 0) return "today";
+    if (d === 1) return "tomorrow";
+    if (d <= 7) return "week";
+    return "later";
+  }
+  function cmp(a, b) {
+    if (a.done && b.done) return (b.doneAt || 0) - (a.doneAt || 0);
+    if (a.due !== b.due) {
+      if (!a.due) return 1;
+      if (!b.due) return -1;
+      return a.due < b.due ? -1 : 1;
+    }
+    return (b.prio - a.prio) || a.id.localeCompare(b.id);
+  }
+  function shortDate(s) {
+    return fromStr(s).toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "short" });
+  }
+  function dueLabel(t) {
+    if (!t.due) return { text: "без срока", cls: "" };
+    if (t.done) return { text: shortDate(t.due), cls: "" };
+    var d = diff(todayStr(), t.due);
+    if (d < 0) return { text: "просрочено на " + (-d) + " " + plural(d, DAYS_F), cls: "late" };
+    if (d === 0) return { text: "сегодня", cls: "soon" };
+    if (d === 1) return { text: "завтра", cls: "" };
+    return { text: shortDate(t.due), cls: "" };
+  }
+
+  /* ---------- отрисовка ---------- */
+  var ICON_EDIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+  var ICON_DEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12h10l1-12"/><path d="M9 7V4h6v3"/></svg>';
+
+  function renderHeader() {
+    $("#todayLabel").textContent = new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+    var total = tasks.length, done = tasks.filter(function (t) { return t.done; }).length;
+    var pct = total ? Math.round(done / total * 100) : 0;
+    $("#progressFill").style.width = pct + "%";
+    $("#progressBar").setAttribute("aria-valuenow", String(pct));
+    var ts = todayStr(), late = 0, tod = 0, wk = 0;
+    tasks.forEach(function (t) {
+      if (t.done || !t.due) return;
+      var d = diff(ts, t.due);
+      if (d < 0) late++; else if (d === 0) tod++; else if (d <= 7) wk++;
+    });
+    $("#summary").innerHTML =
+      "<span>Сделано: <b>" + done + " из " + total + "</b></span>" +
+      "<span>Сегодня: <b>" + tod + "</b></span>" +
+      (late ? '<span class="late">Просрочено: ' + late + "</span>" : "") +
+      "<span>На неделю: <b>" + wk + "</b></span>";
+  }
+
+  function weekDays() {
+    var t = today();
+    var start = addDays(t, -((t.getDay() + 6) % 7) + ui.week * 7);
+    var out = [];
+    for (var i = 0; i < 7; i++) out.push(addDays(start, i));
+    return out;
+  }
+  function renderWeek() {
+    var days = weekDays(), ts = todayStr();
+    var f = { day: "numeric", month: "short" };
+    $("#weekLabel").textContent = days[0].toLocaleDateString("ru-RU", f) + " – " + days[6].toLocaleDateString("ru-RU", f);
+    $("#weekNow").hidden = ui.week === 0;
+    $("#days").innerHTML = days.map(function (d) {
+      var s = toStr(d);
+      var n = tasks.filter(function (t) { return !t.done && t.due === s; }).length;
+      var cls = "day" + (s === ts ? " today" : "") + (s < ts ? " past" : "");
+      var full = d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+      var label = full + ": " + (n ? n + " " + plural(n, ["задание", "задания", "заданий"]) : "заданий нет");
+      return '<button type="button" class="' + cls + '" data-day="' + s + '" aria-pressed="' + (ui.day === s) + '" aria-label="' + esc(label) + '">' +
+        '<span class="wd">' + d.toLocaleDateString("ru-RU", { weekday: "short" }) + "</span>" +
+        '<span class="dn">' + d.getDate() + "</span>" +
+        '<span class="n" aria-hidden="true">' + (n || "") + "</span></button>";
+    }).join("");
+  }
+
+  function visible() {
+    return tasks.filter(function (t) {
+      if (ui.subject && t.subject !== ui.subject) return false;
+      if (ui.day && t.due !== ui.day) return false;
+      if (ui.status === "active" && t.done) return false;
+      if (ui.status === "done" && !t.done) return false;
+      return true;
+    });
+  }
+
+  function taskHtml(t) {
+    var dl = dueLabel(t);
+    var urgent = t.prio === 2 && !t.done;
+    var title = urgent ? '<span class="hl">' + esc(t.title) + "</span>" : esc(t.title);
+    return '<li class="task' + (t.done ? " done" : "") + '" data-id="' + t.id + '" data-s="' + subjIdx(t.subject) + '">' +
+      '<input type="checkbox" class="chk"' + (t.done ? " checked" : "") + ' aria-label="Выполнено: ' + esc(t.title) + '">' +
+      '<div class="body"><p class="ttl">' + title + "</p>" +
+      '<p class="meta"><span class="subj">' + esc(t.subject) + "</span>" +
+      '<span class="due ' + dl.cls + '">' + esc(dl.text) + "</span>" +
+      (t.prio === 1 && !t.done ? '<span class="pr">важно</span>' : "") + "</p>" +
+      (t.note ? '<p class="note">' + esc(t.note) + "</p>" : "") + "</div>" +
+      '<div class="acts">' +
+      '<button type="button" class="ib" data-act="edit" aria-label="Изменить: ' + esc(t.title) + '">' + ICON_EDIT + "</button>" +
+      '<button type="button" class="ib del" data-act="del" aria-label="Удалить: ' + esc(t.title) + '">' + ICON_DEL + "</button>" +
+      "</div></li>";
+  }
+
+  function emptyHtml() {
+    var filtered = ui.subject || ui.day;
+    if (!tasks.length) return '<div class="empty"><strong>Заданий пока нет</strong><span>Нажми «Добавить задание» и запиши первое.</span></div>';
+    if (!filtered && ui.status === "active") return '<div class="empty"><strong>Всё сделано</strong><span>Активных заданий нет.</span></div>';
+    if (!filtered && ui.status === "done") return '<div class="empty"><strong>Пока ничего не выполнено</strong><span>Отметь задание галочкой, и оно появится здесь.</span></div>';
+    return '<div class="empty"><strong>Ничего не найдено</strong><span>Для этих фильтров заданий нет.</span><button type="button" class="btn sm" data-act="reset">Сбросить фильтры</button></div>';
+  }
+
+  function renderList() {
+    var items = visible().sort(cmp);
+    var box = $("#list");
+    if (!items.length) { box.innerHTML = emptyHtml(); return; }
+    var by = {};
+    items.forEach(function (t) { var k = groupOf(t); (by[k] = by[k] || []).push(t); });
+    box.innerHTML = GROUPS.filter(function (g) { return by[g[0]]; }).map(function (g) {
+      var arr = by[g[0]];
+      return '<section class="group ' + g[0] + '"><h2>' + g[1] + '<span class="cnt">' + arr.length + "</span></h2><ul>" +
+        arr.map(taskHtml).join("") + "</ul></section>";
+    }).join("");
+  }
+
+  function renderFilters() {
+    var act = tasks.filter(function (t) { return !t.done; }).length;
+    var ems = $("#statusSeg").querySelectorAll("em");
+    ems[0].textContent = act; ems[1].textContent = tasks.length - act; ems[2].textContent = tasks.length;
+    $("#statusSeg").querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-status") === ui.status));
+    });
+    $("#subjectFilter").value = ui.subject;
+    $("#dayChip").innerHTML = ui.day
+      ? '<span class="chip">День: ' + esc(shortDate(ui.day)) + '<button type="button" data-act="clearday" aria-label="Показать все дни">×</button></span>'
+      : "";
+  }
+
+  function render() { renderHeader(); renderWeek(); renderFilters(); renderList(); }
+
+  /* ---------- события ---------- */
+  $("#list").addEventListener("change", function (e) {
+    if (!e.target.classList.contains("chk")) return;
+    var id = e.target.closest(".task").getAttribute("data-id");
+    var t = tasks.find(function (x) { return x.id === id; });
+    if (!t) return;
+    t.done = e.target.checked;
+    t.doneAt = t.done ? Date.now() : 0;
+    save();
+    render();
+  });
+  $("#list").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-act]");
+    if (!b) return;
+    var act = b.getAttribute("data-act");
+    if (act === "reset") { ui.subject = ""; ui.day = ""; ui.status = "all"; render(); return; }
+    var li = b.closest(".task");
+    if (!li) return;
+    var id = li.getAttribute("data-id");
+    if (act === "edit") startEdit(id);
+    if (act === "del") {
+      var snap = tasks.slice();
+      tasks = tasks.filter(function (x) { return x.id !== id; });
+      if (ui.editId === id) resetForm();
+      save();
+      render();
+      toast("Задание удалено", snap);
+    }
+  });
+  $("#days").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-day]");
+    if (!b) return;
+    var s = b.getAttribute("data-day");
+    ui.day = ui.day === s ? "" : s;
+    render();
+  });
+  $("#dayChip").addEventListener("click", function (e) {
+    if (e.target.closest("[data-act='clearday']")) { ui.day = ""; render(); }
+  });
+  $("#weekPrev").addEventListener("click", function () { ui.week--; render(); });
+  $("#weekNext").addEventListener("click", function () { ui.week++; render(); });
+  $("#weekNow").addEventListener("click", function () { ui.week = 0; render(); });
+  $("#statusSeg").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-status]");
+    if (!b) return;
+    ui.status = b.getAttribute("data-status");
+    render();
+  });
+  $("#subjectFilter").addEventListener("change", function (e) { ui.subject = e.target.value; render(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+
+  /* ---------- старт ---------- */
+  fillSelects();
+  resetForm();
+  save();
+  render();
+})();
+</script>
+</body>
+</html>
