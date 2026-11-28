@@ -1,0 +1,64 @@
+.app [hidden] { display: none !important; }
+.journal-nav { display: flex; gap: 8px; margin: -16px 0 24px; flex-wrap: wrap; }
+.journal-nav button, .journal button.j-action, .journal-dialog button.j-action {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 8px 13px;
+  min-height: 40px;
+}
+.journal-nav [aria-pressed="true"], .journal [aria-pressed="true"] {
+  background: var(--lav) !important;
+  border-color: var(--purple) !important;
+}
+.journal { display: grid; gap: 16px; }
+.journal h2, .journal h3, .journal h4, .journal p { margin: 0; }
+.journal h2 { font-size: 26px; }
+.journal .panel { padding: 18px; }
+.journal .j-row, .journal-dialog .j-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.journal .j-between { justify-content: space-between; }
+.journal .j-stack { display: grid; gap: 12px; }
+.journal .j-copy, .journal .j-meta, .journal-dialog .j-copy { color: var(--muted); font-size: 13px; }
+.journal .j-entry {
+  display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px;
+}
+.journal .j-entry p { white-space: pre-wrap; }
+.journal .j-entry strong, .journal .j-entry p { overflow-wrap: anywhere; }
+.journal .j-entry .j-done { color: var(--green); font-weight: 700; }
+.journal .j-entry .j-late, .journal .j-danger, .journal-dialog .j-error { color: var(--red) !important; }
+.journal .j-score { font-size: 22px; font-weight: 700; color: var(--ink); }
+.journal .j-primary, .journal-dialog .j-primary { width: auto; }
+.journal select, .journal input, .journal-dialog input, .journal-dialog select, .journal-dialog textarea {
+  color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 9px;
+  min-height: 40px; padding: 8px; max-width: 100%;
+}
+.journal label, .journal-dialog label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
+.journal-dialog label > :is(input, select, textarea) { width: 100%; }
+.journal button:focus-visible, .journal-nav button:focus-visible, .journal-dialog :focus-visible {
+  outline: 2px solid var(--purple); outline-offset: 3px;
+}
+.journal button:disabled, .journal-dialog button:disabled { opacity: .55; cursor: wait; }
+.journal .j-table-wrap { overflow: auto; }
+.journal table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.journal th, .journal td {
+  padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+.journal th:first-child { text-align: left; white-space: normal; }
+.journal-dialog {
+  width: min(490px, calc(100% - 28px)); max-height: calc(100% - 28px);
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 16px; padding: 18px; box-shadow: var(--shadow);
+}
+.journal-dialog::backdrop { background: #080914a8; }
+.journal-dialog form { display: grid; gap: 14px; }
+.journal-dialog h3, .journal-dialog p { margin: 0; }
+.journal-dialog textarea { resize: vertical; min-height: 78px; }
+.journal-dialog .j-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.journal-dialog .j-error:empty { display: none; }
+.journal-dialog code { word-break: break-all; user-select: all; }
+@media (max-width: 540px) {
+  .journal-nav { margin: -6px 0 18px; }
+  .journal .panel { padding: 13px; }
+  .journal .j-row > label { min-width: min(100%, 130px); }
+}
